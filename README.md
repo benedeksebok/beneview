@@ -4,7 +4,7 @@
 
 A fast folder browser with thumbnails, a preview, a full-screen viewer, a slideshow, image comparison and a simple built-in image editor – all in a single source file (`beneview.py`).
 
-[Download for macOS (.dmg)](https://github.com/benedeksebok/beneview/releases/)
+[Download for macOS (beneview_app.dmg)](https://github.com/benedeksebok/beneview/releases/)
 
 <p align="center">
   <img src="screenshots/BeneView%20screenshot.png" alt="BeneView main window" width="49%"><br>
