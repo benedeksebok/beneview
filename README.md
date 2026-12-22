@@ -4,7 +4,7 @@
 
 A fast folder browser with thumbnails, a preview, a full-screen viewer, a slideshow, image comparison and a simple built-in image editor – all in a single source file (`beneview.py`).
 
-[Download for macOS (beneview_app.dmg)](https://github.com/benedeksebok/beneview/releases/)
+[Download for macOS (.dmg)](https://github.com/benedeksebok/beneview/releases/)
 
 <p align="center">
   <img src="screenshots/BeneView%20screenshot.png" alt="BeneView main window" width="49%"><br>
@@ -125,7 +125,7 @@ To use a different signing identity available in the Keychain:
 CODESIGN_IDENTITY="Exact name of the certificate" ./build_macos.sh
 ```
 
-The script generates the macOS `.icns` icon from the iconset, builds the app with PyInstaller, sets the `Info.plist` fields Finder needs, signs and verifies the app, and then creates the disk image. The DMG for the current machine's architecture is written to `dist/BeneView-macOS-<architecture>.dmg`; the app build output is `build/macos/dist/BeneView.app`.
+The script generates the macOS `.icns` icon from the iconset, builds the app with PyInstaller, sets the `Info.plist` fields Finder needs, signs and verifies the app, and then creates the disk image. The disk image window has a background picture with the app, an arrow and a shortcut to the Applications folder, so it is installed by dragging ([packaging/make_dmg.sh](packaging/make_dmg.sh)); Finder arranges it during the build, so the first time macOS asks whether the terminal may control Finder: allow it. The DMG, built for the current machine's architecture, is written to `dist/beneview_app.dmg`; the app build output is `build/macos/dist/BeneView.app`.
 
 This process uses local code signing only; it does not perform Apple Developer ID signing or notarization. Before public distribution, proper Apple signing and notarization must be set up separately.
 

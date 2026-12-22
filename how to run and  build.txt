@@ -1,0 +1,14 @@
+
+Set up the environment:
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+
+How to run: 
+cd /Users/benedek/Downloads/agentic/BeneView
+python beneview.py
+
+
+How to build: 
+.venv/bin/python -m pip install -r requirements-build.txt
+./build_macos.sh
+

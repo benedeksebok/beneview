@@ -10,8 +10,6 @@ BUILD="$ROOT/build/macos"
 ICONSET="$BUILD/BeneView.iconset"
 ICON="$ROOT/beneview.icon/Assets/BeneView.png"
 DIST="$ROOT/dist"
-# The DMG name indicates the architecture of the Mac doing the build.
-ARCH="$(uname -m)"
 
 # Stable code signing identity: the same for every build, so permissions granted
 # in macOS (Full Disk Access, Automation) are kept.
@@ -78,8 +76,8 @@ codesign --force --deep --sign "$SIGN_ID" "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 codesign -dv "$APP" 2>&1 | grep -E "Identifier|Authority|Signature" || true
 
-# Create a compressed DMG for the current architecture.
-DMG="$DIST/BeneView-macOS-${ARCH}.dmg"
-hdiutil create -volname BeneView -srcfolder "$BUILD/dist/BeneView.app" \
-    -format UDZO -ov "$DMG"
+# Create a compressed DMG for the current architecture. Its window gets a background picture
+# with the app, an arrow and a shortcut to Applications, so it is installed by dragging.
+DMG="$DIST/beneview_app.dmg"
+"$ROOT/packaging/make_dmg.sh" "$APP" "$DMG" BeneView "Image viewer and manager for macOS"
 echo "Created: $DMG"

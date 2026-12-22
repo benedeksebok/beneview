@@ -10,4 +10,4 @@ python3 -m venv .venv
 
 Result:
 build/macos/dist/BeneView.app
-dist/BeneView-macOS-arm64.dmg
+dist/beneview_app.dmg
