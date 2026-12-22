@@ -7,8 +7,8 @@ A fast folder browser with thumbnails, a preview, a full-screen viewer, a slides
 [Download for macOS (.dmg)](https://github.com/benedeksebok/beneview/releases/)
 
 <p align="center">
-  <img src="screenshots/BeneView%20screenshot.png" alt="BeneView main window" width="49%"><br>
-  <img src="screenshots/BeneView%20image%20editor%20screenshot.png" alt="BeneView image editor" width="49%">
+  <img src="screenshots/BeneView%20screenshot.png" alt="BeneView main window" width="100%"><br>
+  <img src="screenshots/BeneView%20image%20editor%20screenshot.png" alt="BeneView image editor" width="100%">
 </p>
 
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
