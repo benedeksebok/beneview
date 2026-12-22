@@ -1304,6 +1304,101 @@ class DirTreeModel(QAbstractItemModel):
                 self.dataChanged.emit(i, i, [Qt.DecorationRole])
 
 
+# Help window: the keyboard shortcuts as rounded cards in two columns, with a note at the bottom.
+class HelpDialog(QDialog):
+    """Keyboard shortcuts, laid out like BeneDisk's Help window."""
+
+    STYLE = """
+        QDialog { background: #26272b; }
+        QLabel { color: #e6e6e6; background: transparent; }
+        #card { background: #1e1f22; border: 1px solid rgba(255,255,255,23); border-radius: 10px; }
+        #cardHeader { background: #2e3035; border-top-left-radius: 9px; border-top-right-radius: 9px;
+                      font-size: 11px; font-weight: bold; padding: 7px 12px; }
+        #separator { background: rgba(255,255,255,23); }
+        #keycap { background: #3a3b40; border: 1px solid rgba(255,255,255,23); border-radius: 5px;
+                  font-size: 11px; font-weight: 600; padding: 2px 6px; }
+        #rowText { font-size: 13px; }
+        #note { background: #1e1f22; border: 1px solid rgba(255,255,255,23); border-radius: 10px; }
+        #noteIcon { color: #9e9e9e; font-size: 16px; }
+        #noteText { color: #b4b4b4; font-size: 11px; }
+    """
+    # Width of the key column, so the descriptions line up in every card.
+    KEY_COLUMN = 180
+    # Bare key symbols written out as words, like in BeneDisk's Help.
+    KEY_NAMES = {"↩": "Return", "↵": "Return", "⌤": "Enter", "⇥": "Tab", "⇤": "⇧Tab", "⎋": "Esc",
+                 "⌦": "Delete", "⌫": "Backspace", "␣": "Space"}
+
+    # Keycap text of a shortcut in native (⌘⇧…) notation: a bare key symbol (and Tab) becomes a word.
+    @classmethod
+    def key_text(cls, text):
+        for symbol, name in cls.KEY_NAMES.items():
+            if text == symbol or (symbol == "⇥" and text.endswith(symbol)):
+                return text[:-len(symbol)] + name
+        return text
+
+    # columns: list of columns; a column is a list of (title, [(keycaps, description), ...]).
+    def __init__(self, columns, note, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Help – Keyboard Shortcuts")
+        self.setStyleSheet(self.STYLE)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(20, 20, 20, 20)
+        root.setSpacing(16)
+        row = QHBoxLayout()
+        row.setSpacing(16)
+        for sections in columns:
+            col = QVBoxLayout()
+            col.setSpacing(12)
+            for title, rows in sections:
+                col.addWidget(self.card(title, rows))
+            col.addStretch(1)              # a shorter column must not stretch its cards
+            row.addLayout(col, 1)
+        root.addLayout(row)
+        noteCard = QWidget(objectName="note")
+        noteCard.setAttribute(Qt.WA_StyledBackground)
+        noteRow = QHBoxLayout(noteCard)
+        noteRow.setContentsMargins(12, 10, 12, 10)
+        noteRow.setSpacing(8)
+        noteRow.addWidget(QLabel("ⓘ", objectName="noteIcon"), 0, Qt.AlignVCenter)
+        noteRow.addWidget(QLabel(note, objectName="noteText"), 1)
+        root.addWidget(noteCard)
+        self.setFixedSize(self.sizeHint())
+
+    # A section: a title bar, then one row per shortcut, separated by faint lines.
+    def card(self, title, rows):
+        card = QWidget(objectName="card")
+        card.setAttribute(Qt.WA_StyledBackground)
+        lay = QVBoxLayout(card)
+        lay.setContentsMargins(1, 1, 1, 5)
+        lay.setSpacing(0)
+        lay.addWidget(QLabel(title.upper(), objectName="cardHeader"))
+        for i, (caps, text) in enumerate(rows):
+            if i:
+                sep = QWidget(objectName="separator")
+                sep.setAttribute(Qt.WA_StyledBackground)
+                sep.setFixedHeight(1)
+                lay.addWidget(sep)
+            line = QWidget()
+            line.setFixedHeight(30)
+            h = QHBoxLayout(line)
+            h.setContentsMargins(12, 0, 12, 0)
+            h.setSpacing(10)
+            keyBox = QWidget()
+            keyBox.setFixedWidth(self.KEY_COLUMN)
+            k = QHBoxLayout(keyBox)
+            k.setContentsMargins(0, 0, 0, 0)
+            k.setSpacing(4)
+            for cap in caps:
+                keycap = QLabel(cap, objectName="keycap")
+                keycap.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)   # never squeezed or stretched
+                k.addWidget(keycap, 0, Qt.AlignVCenter)
+            k.addStretch(1)
+            h.addWidget(keyBox)
+            h.addWidget(QLabel(text, objectName="rowText"), 1)
+            lay.addWidget(line)
+        return card
+
+
 # Main window: folder tree, thumbnails, preview, toolbar and file operations.
 class Main(QMainWindow):
     # Build the main window: panels, actions, menus, toolbar, status bar, open the folder.
@@ -2291,68 +2386,55 @@ class Main(QMainWindow):
         m.addAction("New Folder…").triggered.connect(lambda: self.new_folder(base))
         m.exec(self.tree.viewport().mapToGlobal(pos))
 
-    # Help window with the table of keyboard shortcuts.
+    # Help window with the keyboard shortcuts, grouped into cards (same look as BeneDisk's Help).
     def show_help(self):
-        main_rows = [
-            ("Open folder", "open"),
-            ("Open viewer", "view"),
-            ("Slideshow", "slide"),
-            ("Compare", "cmp"),
-            ("Image editor", "edit"),
-            ("Rename", "rename"),
-            ("Copy / cut / paste", "copy", "cut", "paste"),
-            ("Delete", "del"),
-            ("Settings", "prefs"),
-            ("New window / new folder", "newwin", "newdir"),
-            ("Switch between panels", "switch"),
-            ("Full screen", "full"),
-            ("Toggle folder tree / thumbnails", "tree", "list"),
-            ("Full-window preview / navigation panel", "pmax", "nav"),
-            ("Restore preview", "esc"),
+        # The current shortcuts of the given actions, as keycap texts.
+        def keys(*names):
+            return [HelpDialog.key_text(sequence.toString(QKeySequence.NativeText))
+                    for name in names for sequence in self.act[name].shortcuts()]
+        columns = [
+            [
+                ("Browsing", [
+                    (keys("open"), "Open folder"),
+                    (keys("view"), "Open viewer"),
+                    (keys("switch"), "Switch between panels"),
+                    (keys("newwin"), "New window"),
+                    (keys("prefs"), "Settings"),
+                ]),
+                ("View", [
+                    (keys("slide"), "Slideshow"),
+                    (keys("cmp"), "Compare"),
+                    (keys("full"), "Full screen"),
+                    (keys("tree", "list"), "Folder tree / thumbnails"),
+                    (keys("pmax"), "Full-window preview"),
+                    (keys("nav"), "Navigation panel"),
+                    (keys("esc"), "Restore preview"),
+                ]),
+            ],
+            [
+                ("Files", [
+                    (keys("rename"), "Rename"),
+                    (keys("cut", "copy", "paste"), "Cut / copy / paste"),
+                    (keys("del"), "Delete"),
+                    (keys("newdir"), "New folder"),
+                    (keys("edit"), "Image editor"),
+                ]),
+                ("Viewer", [
+                    (["←", "↑", "PgUp", "⌫"], "Previous image"),
+                    (["→", "↓", "PgDn", "Space"], "Next image"),
+                    (["+", "=", "−"], "Zoom in / zoom out"),
+                    (["0", "1"], "Fit / 100%"),
+                    (["R", "⇧R"], "Rotate right / left"),
+                    (["S"], "Slideshow"),
+                    (["F"], "Full screen"),
+                    (["W"], "Navigation panel"),
+                    (["Esc"], "Close viewer"),
+                ]),
+            ],
         ]
-        main_table = "".join(
-            "<tr><td>{}</td><td><code>{}</code></td></tr>".format(
-                escape(label),
-                escape(", ".join(
-                    sequence.toString(QKeySequence.NativeText)
-                    for key in keys for sequence in self.act[key].shortcuts()
-                )))
-            for label, *keys in main_rows
-        )
-        viewer_rows = [
-            ("Previous / next image", "← / ↑ / PageUp / Backspace  ·  → / ↓ / PageDown / Space"),
-            ("Zoom in / zoom out", "+ or =  ·  −"),
-            ("Fit / 100%", "0  ·  1"),
-            ("Rotate right / left", "R  ·  Shift+R"),
-            ("Slideshow / full screen", "S  ·  F"),
-            ("Toggle navigation panel", "W"),
-            ("Close viewer", "Escape"),
-        ]
-        viewer_table = "".join(
-            "<tr><td>{}</td><td><code>{}</code></td></tr>".format(escape(label), escape(keys))
-            for label, keys in viewer_rows
-        )
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Help")
-        layout = QVBoxLayout(dialog)
-        text = QLabel(
-            f"<h2>{APP_NAME} Help</h2>"
-            "<p>Choose a folder to browse its images. Click a thumbnail to "
-            "show its preview; press Enter or double-click to open the Viewer. "
-            "In the full-window preview you can also page through images with the arrow keys.</p>"
-            "<h3>Main window shortcuts</h3>"
-            f"<table cellspacing='0' cellpadding='3'>{main_table}</table>"
-            "<h3>Viewer shortcuts</h3>"
-            f"<table cellspacing='0' cellpadding='3'>{viewer_table}</table>",
-            dialog)
-        text.setTextFormat(Qt.RichText)
-        text.setWordWrap(True)
-        text.setMinimumWidth(580)
-        layout.addWidget(text)
-        buttons = QDialogButtonBox(QDialogButtonBox.Close, parent=dialog)
-        buttons.rejected.connect(dialog.accept)
-        layout.addWidget(buttons)
-        dialog.exec()
+        note = ("Click a thumbnail to show its preview; press Enter or double-click to open the Viewer.\n"
+                "In the full-window preview the arrow keys also page through the images.")
+        HelpDialog(columns, note, self).exec()
 
     # About window: the application's name, version and author.
     def show_about(self):
