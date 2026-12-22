@@ -1,0 +1,13 @@
+Run:
+python3 beneview.py
+
+Build (macOS):
+./build_macos.sh
+
+First time only, or if .venv is missing:
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-build.txt
+
+Result:
+build/macos/dist/BeneView.app
+dist/BeneView-macOS-arm64.dmg
