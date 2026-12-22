@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """BeneView - image viewer for macOS (PySide6 + Pillow).
 
-Install:  pip install PySide6 Pillow
+Install:  pip install PySide6 Pillow rawpy   (rawpy is optional: full-resolution RAW decoding)
 Run:      python3 beneview.py [folder or image]
 """
 import bisect
@@ -15,9 +15,13 @@ from html import escape
 from pathlib import Path
 
 from PIL import Image, ImageEnhance, ImageOps
+try:
+    import rawpy      # optional: decodes camera RAW files (LibRaw)
+except ImportError:
+    rawpy = None
 from PySide6.QtCore import QEvent, QObject, QPointF, QRect, QRectF, QSettings, QSize, Qt, QTimer, Signal, QFile, QFileSystemWatcher, QMimeData, QUrl, QAbstractItemModel, QFileInfo, QModelIndex
 from PySide6.QtGui import (QAction, QColor, QDrag, QIcon, QImage, QImageReader, QKeySequence, QPainter,
-                           QPalette, QPen, QPixmap, QBrush)
+                           QPalette, QPen, QPixmap, QBrush, QTransform)
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QDialog, QDialogButtonBox,
                                QFileDialog, QFormLayout, QHBoxLayout, QInputDialog, QLabel,
@@ -26,10 +30,13 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QDialog, Q
                                QWidget)
 
 # Supported image extensions.
-EXTS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff"}
+# Camera RAW extensions (decoded with rawpy; without it only the embedded preview is shown).
+RAW_EXTS = {".dng", ".cr2", ".cr3", ".crw", ".nef", ".nrw", ".arw", ".srf", ".sr2", ".raf", ".orf",
+            ".rw2", ".pef", ".srw", ".x3f", ".3fr", ".iiq", ".erf", ".mrw", ".kdc", ".dcr", ".mos", ".raw", ".rwl"}
+EXTS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff"} | RAW_EXTS
 # Application name, version and author (shown in the About window).
 APP_NAME = "BeneView"
-APP_VERSION = "1.8"
+APP_VERSION = "1.9"
 APP_AUTHOR = "Benedek Sebők"
 # Application-wide persistent settings (QSettings).
 S = QSettings(APP_NAME, APP_NAME)
@@ -103,13 +110,92 @@ def unique_path(p):
         n += 1
 
 
-# Load an image into a QPixmap with EXIF rotation, optionally downscaled to a maximum side length.
-def load_pixmap(path, maxside=None):
+# Whether the file is a camera RAW file (by extension).
+def is_raw(path):
+    return Path(path).suffix.lower() in RAW_EXTS
+
+
+# Rotation angle belonging to LibRaw's "flip" value (0, 3: 180°, 5: 90° CCW, 6: 90° CW).
+RAW_FLIP = {3: 180, 5: 270, 6: 90}
+_raw_cache = []        # last full RAW decodes: [((path, mtime), QImage)], at most 2
+
+
+# Decode a RAW file into a QImage; with maxside the embedded JPEG preview or a half-size decode is enough.
+def read_raw(path, maxside=None):
+    if rawpy is None:                       # fallback: Pillow reads the embedded TIFF preview of DNG files
+        try:
+            with Image.open(path) as im:
+                im = ImageOps.exif_transpose(im)
+                if maxside:
+                    im.thumbnail((maxside, maxside))
+                return pil_to_qimage(im)
+        except Exception:
+            return QImage()
+    try:
+        key = (path, os.path.getmtime(path))
+        for k, img in _raw_cache:
+            if k == key:
+                return img.scaled(maxside, maxside, Qt.KeepAspectRatio, Qt.SmoothTransformation) \
+                    if maxside and max(img.width(), img.height()) > maxside else img
+        with rawpy.imread(path) as r:
+            angle = RAW_FLIP.get(r.sizes.flip, 0)
+            w, h = r.sizes.width, r.sizes.height
+            if maxside:
+                try:
+                    th = r.extract_thumb()
+                    img = QImage.fromData(th.data) if th.format == rawpy.ThumbFormat.JPEG else QImage()
+                    if not img.isNull() and max(img.width(), img.height()) >= min(maxside, max(w, h)):
+                        if angle:
+                            img = img.transformed(QTransform().rotate(angle))
+                        return img.scaled(maxside, maxside, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+                except Exception:
+                    pass
+            half = bool(maxside) and max(w, h) // 2 >= maxside
+            a = r.postprocess(use_camera_wb=True, half_size=half, output_bps=8)   # flip already applied
+        img = QImage(a.tobytes(), a.shape[1], a.shape[0], a.shape[1] * 3, QImage.Format_RGB888).copy()
+        if not half:
+            _raw_cache[:] = ([(key, img)] + _raw_cache)[:2]
+        if maxside and max(img.width(), img.height()) > maxside:
+            img = img.scaled(maxside, maxside, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+        return img
+    except Exception:
+        return QImage()
+
+
+# Pixel size of an image (RAW files included) without decoding it.
+def image_size(path):
+    if is_raw(path) and rawpy is not None:
+        try:
+            with rawpy.imread(path) as r:
+                w, h = r.sizes.width, r.sizes.height
+                return QSize(h, w) if r.sizes.flip in (5, 6) else QSize(w, h)
+        except Exception:
+            return QSize()
+    return QImageReader(path).size()
+
+
+# Open an image as a Pillow image with EXIF rotation applied (RAW files are developed first).
+def open_pil(path):
+    if is_raw(path) and rawpy is not None:
+        with rawpy.imread(path) as r:
+            return Image.fromarray(r.postprocess(use_camera_wb=True, output_bps=8))
+    return ImageOps.exif_transpose(Image.open(path))
+
+
+# Read an image into a QImage with EXIF rotation, optionally downscaled to a maximum side length.
+def read_image(path, maxside=None):
+    if is_raw(path):
+        return read_raw(path, maxside)
     r = QImageReader(path)
     r.setAutoTransform(True)
     if maxside and r.size().isValid() and max(r.size().width(), r.size().height()) > maxside:
         r.setScaledSize(r.size().scaled(maxside, maxside, Qt.KeepAspectRatio))
-    img = r.read()
+    return r.read()
+
+
+# Load an image into a QPixmap with EXIF rotation, optionally downscaled to a maximum side length.
+def load_pixmap(path, maxside=None):
+    img = read_image(path, maxside)
     return QPixmap.fromImage(img) if not img.isNull() else QPixmap()
 
 
@@ -563,7 +649,7 @@ class Editor(QDialog):
         self.path = path
         self.setWindowTitle("Edit — " + os.path.basename(path))
         self.resize(1100, 720)
-        self.orig = ImageOps.exif_transpose(Image.open(path)).convert("RGBA")
+        self.orig = open_pil(path).convert("RGBA")
         self.base, self.small = self.orig, None
         self.ops, self.undo = [], []       # operations on the original image; undo steps
         self.canvas = CropCanvas()
@@ -700,14 +786,18 @@ class Editor(QDialog):
         self.saved.emit(path)
         self.accept()
 
-    # Save by overwriting the original file (after confirmation).
+    # Save by overwriting the original file (after confirmation); a RAW original is never overwritten.
     def save_over(self):
+        if is_raw(self.path):
+            self.save_as()
+            return
         if QMessageBox.question(self, "Save", "Overwrite the original file?") == QMessageBox.Yes:
             self.save(self.path)
 
     # Save As: ask for a file name, PNG if there is no extension.
     def save_as(self):
-        p, _ = QFileDialog.getSaveFileName(self, "Save As", self.path,
+        start = str(Path(self.path).with_suffix(".jpg")) if is_raw(self.path) else self.path
+        p, _ = QFileDialog.getSaveFileName(self, "Save As", start,
                                            "Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif)")
         if p:
             self.save(p if Path(p).suffix else p + ".png")
@@ -1919,11 +2009,7 @@ class Main(QMainWindow):
                 continue
             side = self.slider.value() * 2
             self.thumbs[row] = side
-            rd = QImageReader(it.data(Qt.UserRole))
-            rd.setAutoTransform(True)
-            if rd.size().isValid():
-                rd.setScaledSize(rd.size().scaled(side, side, Qt.KeepAspectRatio))
-            img = rd.read()
+            img = read_image(it.data(Qt.UserRole), side)
             if not img.isNull():
                 it.setIcon(QIcon(QPixmap.fromImage(img)))
 
@@ -1957,7 +2043,7 @@ class Main(QMainWindow):
                 self.preview_rot = 0
                 self.preview_pm0 = load_pixmap(p)
             self.render_preview()
-            sz = QImageReader(p).size()
+            sz = image_size(p)
             extra = f" · {os.path.basename(p)} · {sz.width()}×{sz.height()} · {os.path.getsize(p) / 1048576:.1f} MB" if len(rows) == 1 else ""
         else:
             self.preview_path = None
@@ -2201,11 +2287,9 @@ class Main(QMainWindow):
             return
         md = QMimeData()
         if not cut and len(paths) == 1 and os.path.isfile(paths[0]):
-            reader = QImageReader(paths[0])
-            reader.setAutoTransform(True)
-            image = reader.read()
+            image = read_image(paths[0])
             if image.isNull():
-                QMessageBox.warning(self, "Copy", f"Could not read the image contents: {reader.errorString()}")
+                QMessageBox.warning(self, "Copy", "Could not read the image contents.")
             else:
                 md.setImageData(image)
         md.setUrls([QUrl.fromLocalFile(p) for p in paths])

@@ -63,10 +63,11 @@ app = BUNDLE(
     bundle_identifier="com.beneview.viewer",
     info_plist={
         "CFBundleDisplayName": "BeneView",
-        "CFBundleShortVersionString": "1.8",
-        "CFBundleVersion": "1.8",
+        "CFBundleShortVersionString": "1.9",
+        "CFBundleVersion": "1.9",
         "LSApplicationCategoryType": "public.app-category.graphics-design",
         "NSHighResolutionCapable": True,
+        "LSMinimumSystemVersion": "14.4",
         "CFBundleDocumentTypes": [
             {
                 "CFBundleTypeName": "Image",
@@ -79,6 +80,8 @@ app = BUNDLE(
                     "com.microsoft.bmp",
                     "org.webmproject.webp",
                     "public.tiff",
+                    "public.camera-raw-image",
+                    "com.adobe.raw-image",
                 ],
             }
         ],

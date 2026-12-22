@@ -1,6 +1,6 @@
 # BeneView
 
-**Image viewer and manager for macOS**, written in Python on top of PySide6 (Qt) and Pillow.
+**Image viewer and manager for macOS**, written in Python on top of PySide6 (Qt), Pillow and rawpy (LibRaw).
 
 A fast folder browser with thumbnails, a preview, a full-screen viewer, a slideshow, image comparison and a simple built-in image editor – all in a single source file (`beneview.py`).
 
@@ -42,6 +42,7 @@ A fast folder browser with thumbnails, a preview, a full-screen viewer, a slides
 - Three-panel main window: folder tree, thumbnail grid and preview, with resizable splitters.
 - At the root of the folder tree, the mounted external, USB and network drives appear next to the boot volume (Macintosh HD), each with a drive icon; the list updates automatically when drives are mounted or unmounted.
 - The active folder's icon is highlighted in ochre in the folder tree.
+- Opens camera RAW files (DNG, CR2, CR3, NEF, ARW, RAF, ORF, RW2 and more) next to the common image formats.
 - Adjustable thumbnail size (80–300 px); images load in small batches, so the interface stays responsive.
 - Subfolders are listed at the start of the thumbnail grid and open with a double-click or Enter.
 - Automatic refresh when the folder's contents change from outside.
@@ -64,7 +65,7 @@ A fast folder browser with thumbnails, a preview, a full-screen viewer, a slides
 - Rotate, flip horizontally/vertically, crop to an area selected with the mouse.
 - Brightness, contrast and saturation sliders.
 - Undo (up to 8 steps) and reset.
-- Save As, or overwrite the original (with confirmation).
+- Save As, or overwrite the original (with confirmation). RAW originals are never overwritten: saving a RAW file always asks for a new name, suggesting a `.jpg` copy.
 
 **File Management**
 - Copy, cut and paste (files and folders); for a single image, the image data is also put on the clipboard.
@@ -85,7 +86,10 @@ A fast folder browser with thumbnails, a preview, a full-screen viewer, a slides
 | Python | 3.10 or later |
 | [PySide6](https://pypi.org/project/PySide6/) | the version pinned in `requirements.txt` |
 | [Pillow](https://pypi.org/project/Pillow/) | the version pinned in `requirements.txt` |
+| [rawpy](https://pypi.org/project/rawpy/) | the version pinned in `requirements.txt` (optional: full-resolution RAW decoding; it also installs NumPy) |
 | Operating system | macOS; the packaging script uses macOS tools |
+
+The built app (`.app` / `.dmg`) contains Python and every dependency, so users do not need to install anything. It needs **macOS 14.4 or later** (required by Qt 6.12), and it runs only on the processor architecture it was built on: a build made on Apple Silicon does not run on Intel Macs.
 
 ## Installation
 
@@ -236,7 +240,8 @@ Settings are stored with Qt's `QSettings` mechanism (`BeneView` / `BeneView`); o
 
 ## How It Works
 
-- **Supported formats:** JPG/JPEG, PNG, GIF, BMP, WebP, TIF/TIFF. Hidden files (names starting with a period) are skipped.
+- **Supported formats:** JPG/JPEG, PNG, GIF, BMP, WebP, TIF/TIFF, and camera RAW files (DNG, CR2, CR3, CRW, NEF, NRW, ARW, SRF, SR2, RAF, ORF, RW2, PEF, SRW, X3F, 3FR, IIQ, ERF, MRW, KDC, DCR, MOS, RAW, RWL). Hidden files (names starting with a period) are skipped.
+- **RAW files:** decoded with rawpy (LibRaw) using the camera's white balance and orientation. Thumbnails use the JPEG preview embedded in the RAW file, so they load quickly; the preview, the viewer, Compare and the editor develop the full-resolution image (about one second for a 12-megapixel file). The last two developed images are cached, so opening the viewer after the preview is instant. If rawpy is not installed, only the preview embedded in DNG files is shown.
 - **Sorting:** by file name, case-insensitive; subfolders appear before images.
 - **EXIF orientation:** both the display and the editor respect the images' orientation data.
 - **Thumbnails:** images are read downscaled to twice the requested size, in small batches, in the background. Only the visible part and its surroundings are kept in memory; more distant images are reloaded when scrolled to.
@@ -255,7 +260,7 @@ The whole program lives in the single file `beneview.py`. Every function and cla
 | `beneview.py` | Application source code |
 | `requirements.txt` | Runtime dependencies with pinned versions |
 | `requirements-build.txt` | Runtime dependencies plus PyInstaller for packaging |
-| `BeneView.spec` | PyInstaller app and macOS bundle settings |
+| `BeneView.spec` | PyInstaller app and macOS bundle settings (supported file types including RAW, minimum macOS version 14.4) |
 | `build_macos.sh` | Icon generation, build, signing and DMG creation |
 | `beneview.icon/` | App icon sources |
 | `README.md` | Installation, usage and build documentation |
@@ -264,7 +269,8 @@ The whole program lives in the single file `beneview.py`. Every function and cla
 |---|---|
 | `cfg`, `parse_ints` | Reading settings and parsing setting strings |
 | `trash`, `images_in`, `dirs_in`, `unique_path` | File system helpers |
-| `load_pixmap`, `pil_to_qimage`, `exif_text` | Image loading, conversion, EXIF reading |
+| `read_image`, `load_pixmap`, `image_size`, `open_pil`, `pil_to_qimage`, `exif_text` | Image loading (RAW included), conversion, size and EXIF reading |
+| `is_raw`, `read_raw` | Detecting and decoding camera RAW files |
 | `Canvas` | Image display with zooming and panning |
 | `CropCanvas` | `Canvas` with crop selection |
 | `Viewer` | Full-screen viewer and slideshow |
@@ -290,6 +296,8 @@ The program loads its icon from `beneview.icon/Assets/BeneView.png`, in the fold
 - The folder tree shows folders only; files appear in the thumbnail grid. Hidden folders (and open folders on a hidden path) are not shown in the tree.
 - The editor's undo history is limited to 8 steps.
 - Compare always uses the first two images of the selection.
+- RAW files are developed with LibRaw's default settings, so colors and contrast may differ from the camera's own JPEG; the editor has no RAW-specific adjustments (exposure, white balance, highlights).
+- EXIF data of RAW formats that Pillow cannot read (for example CR3) is not shown in the viewer's info line.
 
 ## Contributing
 
