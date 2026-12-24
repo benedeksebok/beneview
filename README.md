@@ -199,7 +199,7 @@ In the full-window preview, `←` `↑` `PageUp` `Backspace` go to the previous 
 | Toggle slideshow | `S` |
 | Toggle full screen | `F` |
 | Toggle navigation panel | `W` |
-| Close | `Esc` |
+| Close | `Esc`, `Enter` |
 
 ### Mouse on the Image
 

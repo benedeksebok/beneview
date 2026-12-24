@@ -450,7 +450,7 @@ class NavPanel(QWidget):
             layout.addStretch(1)
         if on_exit is not None:
             self.exit_button = self.make_button("Exit", on_exit)
-            self.exit_button.setToolTip("Exit the viewer (Esc)")
+            self.exit_button.setToolTip("Exit the viewer (Esc or Enter)")
             layout.addWidget(self.exit_button)
 
     # Create a button that does not take focus.
@@ -579,6 +579,9 @@ class Viewer(QWidget):
             self.showNormal() if self.isFullScreen() else self.showFullScreen()
         elif k == Qt.Key_Escape:
             self.close()
+        elif k in (Qt.Key_Return, Qt.Key_Enter):
+            if not e.isAutoRepeat():     # holding down the Enter that opened the viewer must not close it
+                self.close()
         else:
             super().keyPressEvent(e)
 
@@ -1055,7 +1058,8 @@ class ThumbList(QListWidget):
     # Signal an open request when Enter is pressed.
     def keyPressEvent(self, e):
         if e.key() in (Qt.Key_Return, Qt.Key_Enter):
-            self.openRequested.emit()
+            if not e.isAutoRepeat():     # holding down the Enter that closed the viewer must not reopen it
+                self.openRequested.emit()
         else:
             super().keyPressEvent(e)
 
@@ -1623,6 +1627,8 @@ class Main(QMainWindow):
                 a.setCheckable(True)
                 a.setChecked(self.isFullScreen())
             a.setShortcuts(keys)
+            if key == "view":
+                a.setAutoRepeat(False)     # a held Enter must not reopen the viewer it just closed
             # about_app: macOS moves it into the application menu; "about" stays in the Help menu.
             a.setMenuRole(QAction.AboutRole if key == "about_app" else QAction.NoRole)
             a.triggered.connect(lambda _=False, f=fn: f())
@@ -2512,7 +2518,7 @@ class Main(QMainWindow):
                     (["S"], "Slideshow"),
                     (["F"], "Full screen"),
                     (["W"], "Navigation panel"),
-                    (["Esc"], "Close viewer"),
+                    (["Esc", "Enter"], "Close viewer"),
                 ]),
             ],
         ]
