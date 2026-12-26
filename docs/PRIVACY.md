@@ -1,6 +1,5 @@
 # BeneView Privacy Policy
 
-Last updated: 23 December 2026
 
 BeneView is an image viewer and manager for macOS. This policy covers both the Mac App Store edition and
 the edition downloaded from GitHub; where they differ, it says so.

@@ -2,11 +2,134 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BeneView</title>
-<meta http-equiv="refresh" content="0; url=privacy.html">
-<link rel="canonical" href="privacy.html">
+<meta name="description" content="BeneView is an image viewer for macOS. Browse folders, view, compare and edit photos, camera RAW files included.">
+<meta name="theme-color" content="#74225a">
+<meta property="og:title" content="BeneView">
+<meta property="og:description" content="Browse, view, compare and edit photos on your Mac.">
+<meta property="og:image" content="https://benedeksebok.github.io/beneview/images/share.jpg">
+<link rel="icon" href="images/icon.png">
+<link rel="stylesheet" href="style.css">
 </head>
-<body>
-<p><a href="privacy.html">BeneView Privacy Policy</a></p>
+<body id="top">
+<header class="bar"><div class="dots">
+  <nav aria-label="Page">
+    <a class="logo" href="#top"><img src="images/icon.png" alt="" width="40" height="40">BeneView</a>
+    <a href="#edit">Editing</a><a href="#viewer">Viewer</a><a href="#layout">Layout</a><a href="#more">Features</a><a href="#shortcuts">Shortcuts</a><a href="#download">Download</a>
+  </nav>
+</div></header>
+
+<div class="band dots top">
+  <div class="intro">
+    <div>
+      <h1>BeneView</h1>
+      <p>An image viewer for Mac that works straight from your folders. Browse, compare and touch up photos, camera RAW files included.</p>
+    </div>
+    <p class="get"><a class="btn" href="https://github.com/benedeksebok/beneview/releases/download/v1.9/beneview_app.dmg">Download for Mac</a></p>
+  </div>
+</div>
+
+<main>
+<section class="views dots" aria-label="Three BeneView windows">
+  <input type="radio" name="view" id="browse" checked>
+  <input type="radio" name="view" id="view">
+  <input type="radio" name="view" id="compare">
+  <div class="dock">
+    <div class="tabs"><label for="browse">Browse</label><label for="view">View</label><label for="compare">Compare</label></div>
+    <div class="notes"><p class="browse">Folders, thumbnails and a large preview in one window.</p><p class="view">Press Enter and the photo takes over the screen.</p><p class="compare">Zoom into one photo, and the other follows.</p></div>
+  </div>
+  <div class="stage">
+    <img class="browse" src="images/browse.webp" alt="BeneView main window: folder tree, thumbnails of an autumn trip and a preview of desert dunes" width="2560" height="1608" fetchpriority="high">
+    <img class="view" src="images/viewer.webp" alt="The viewer with a mountain lake, and a bar with the file name, size, camera settings and zoom buttons" width="2560" height="1608">
+    <img class="compare" src="images/compare.webp" alt="Compare window: the original and the edited version of the same photo, zoomed to the same spot" width="2560" height="1608">
+  </div>
+</section>
+
+<section class="band" id="edit">
+  <div class="two">
+    <h2>Fix a photo without leaving the folder</h2>
+    <p>Crop, rotate or flip it, and adjust brightness, contrast and saturation. You can undo up to eight steps. Save a copy under a new name, or overwrite the original after a confirmation. RAW originals are never overwritten.</p>
+  </div>
+  <a class="shot" href="images/editor.webp"><img src="images/editor.webp" alt="Image editor: a crop frame on a photo of desert dunes, with sliders and buttons on the right" width="2560" height="1608" loading="lazy"></a>
+</section>
+
+<section class="band dots" id="viewer">
+  <h2>Fly through a folder from the keyboard</h2>
+  <p class="lead">In the viewer, single keys do the work. With the mouse, scroll to zoom in on the spot under the pointer, and drag to move around.</p>
+  <ul class="vkeys">
+    <li><kbd>Space</kbd><h3>Next photo</h3><p>The arrow keys go forward and back too.</p></li>
+    <li><kbd>+ −</kbd><h3>Zoom</h3><p>In and out, around the middle of the photo.</p></li>
+    <li><kbd>0 1</kbd><h3>Fit or 100%</h3><p>0 shows the whole photo, 1 its actual size.</p></li>
+    <li><kbd>R</kbd><h3>Rotate</h3><p>A quarter turn to the right. With ⇧ it turns left.</p></li>
+    <li><kbd>S</kbd><h3>Slideshow</h3><p>From 1 to 60 seconds a photo, in order or shuffled.</p></li>
+    <li><kbd>W</kbd><h3>Photo details</h3><p>Shows or hides the bar with the size, camera and exposure.</p></li>
+  </ul>
+</section>
+
+<section class="band" id="layout">
+  <h2>Give the space to what you’re doing</h2>
+  <div class="panels">
+    <figure><a href="images/layout.webp"><img src="images/layout.webp" alt="Main window without the folder tree, with sixteen small thumbnails and a preview" width="2560" height="1608" loading="lazy"></a><figcaption><b>More thumbnails.</b> Hide the folder tree with ⌘1, drag the panel edges, and set the thumbnail size with the slider.</figcaption></figure>
+    <figure><a href="images/preview.webp"><img src="images/preview.webp" alt="Full-window preview of a cloud above a lake, with zoom and rotate buttons below" width="2560" height="1608" loading="lazy"></a><figcaption><b>One big photo.</b> P fills the window with the preview. The arrow keys still move through the folder.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band dots" id="more">
+  <h2>Made for folders full of photos</h2>
+  <dl>
+    <div><dt>Camera RAW</dt><dd>DNG, CR2, CR3, NEF, ARW, RAF, ORF, RW2 and more, developed at full resolution.</dd></div>
+    <div><dt>Everyday formats</dt><dd>JPG, PNG, GIF, BMP, WebP and TIFF.</dd></div>
+    <div><dt>External drives</dt><dd>USB and network drives appear in the folder tree as soon as you connect them.</dd></div>
+    <div><dt>Always current</dt><dd>The thumbnails update when something changes in the folder.</dd></div>
+    <div><dt>Rename</dt><dd>One photo, or a whole selection with a shared name and a number.</dd></div>
+    <div><dt>Copy and move</dt><dd>Cut, copy and paste photos and folders, or drag photos into a folder.</dd></div>
+    <div><dt>Trash</dt><dd>Deleted photos go to the Trash, so you can get them back.</dd></div>
+    <div><dt>Open With</dt><dd>Open a photo from Finder and it appears in the window you already have.</dd></div>
+  </dl>
+</section>
+
+<section class="band" id="shortcuts">
+  <h2>Shortcuts</h2>
+  <div class="two">
+    <dl class="keys">
+      <div><dt><kbd>⌘O</kbd></dt><dd>Open folder</dd></div>
+      <div><dt><kbd>Enter</kbd></dt><dd>Viewer</dd></div>
+      <div><dt><kbd>F5</kbd></dt><dd>Slideshow</dd></div>
+      <div><dt><kbd>⌘K</kbd></dt><dd>Compare</dd></div>
+      <div><dt><kbd>⌘E</kbd></dt><dd>Image editor</dd></div>
+      <div><dt><kbd>⌘R</kbd></dt><dd>Rename</dd></div>
+      <div><dt><kbd>P</kbd></dt><dd>Big preview</dd></div>
+      <div><dt><kbd>F</kbd></dt><dd>Full screen</dd></div>
+      <div><dt><kbd>⌘1</kbd></dt><dd>Folder tree</dd></div>
+      <div><dt><kbd>⌘2</kbd></dt><dd>Thumbnails</dd></div>
+      <div><dt><kbd>⇧⌘N</kbd></dt><dd>New folder</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Back</dd></div>
+    </dl>
+    <div class="facts">
+      <p>The Help button in the app shows the full list.</p>
+      <p>To compare, select two photos with ⌘ and a click, then press ⌘K.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band dots" id="download">
+  <h2>Download BeneView</h2>
+  <div class="two files">
+    <div><h3>Mac</h3><p>Version 1.9, for Apple silicon and macOS 14.4 or later. Open the file and drag BeneView to Applications.</p><a class="btn" href="https://github.com/benedeksebok/beneview/releases/download/v1.9/beneview_app.dmg">Download for Mac</a></div>
+    <div><h3>First start</h3><p>Your Mac may warn you the first time, because the app isn’t signed with an Apple developer certificate. Allow it under System Settings, Privacy &amp; Security.</p></div>
+  </div>
+</section>
+</main>
+
+<footer class="band"><p>BeneView</p><p><a href="privacy.html">Privacy policy</a></p><p>© Benedek Sebők</p></footer>
+<a class="up" href="#top" aria-label="Back to top" title="Back to top"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></a>
+<script>
+{ // the header gets thinner on scroll; further down the "back to top" button appears
+  const bar = document.querySelector('.bar'), up = document.querySelector('.up');
+  const thin = () => { bar.classList.toggle('thin', scrollY > 24); up.classList.toggle('on', scrollY > innerHeight * .6); };
+  addEventListener('scroll', thin, { passive: true }); thin();
+}
+</script>
 </body>
 </html>
