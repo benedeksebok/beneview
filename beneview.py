@@ -36,7 +36,7 @@ RAW_EXTS = {".dng", ".cr2", ".cr3", ".crw", ".nef", ".nrw", ".arw", ".srf", ".sr
 EXTS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff"} | RAW_EXTS
 # Application name, version and author (shown in the About window).
 APP_NAME = "BeneView"
-APP_VERSION = "1.9"
+APP_VERSION = "1.9.1"
 APP_AUTHOR = "Benedek Sebők"
 # Application-wide persistent settings (QSettings).
 S = QSettings(APP_NAME, APP_NAME)
@@ -2131,6 +2131,17 @@ class Main(QMainWindow):
         ed.exec()
         ed.release()
 
+    # The item that becomes active after a deletion.
+    @staticmethod
+    def next_after_delete(order, deleted, images_only):
+        """The first remaining item after the last deleted one; if there is none, the nearest one before it.
+        After deleting images only an image can follow, so a repeated Delete never lands on a folder."""
+        last = max((i for i, p in enumerate(order) if p in deleted), default=-1)
+        for path in order[last + 1:] + order[:last + 1][::-1]:
+            if path not in deleted and not (images_only and os.path.isdir(path)):
+                return path
+        return None
+
     # Move the selected images and folders to the Trash after confirmation.
     def delete(self):
         paths = self.sel_paths()
@@ -2147,9 +2158,12 @@ class Main(QMainWindow):
         if QMessageBox.question(self, "Delete", text) != QMessageBox.Yes:
             return
 
-        failed = []
+        order = [self.list.item(r).data(Qt.UserRole) for r in range(self.list.count())]
+        failed, deleted = [], set()
         for path in paths:
-            if not trash(path):
+            if trash(path):
+                deleted.add(path)
+            else:
                 failed.append(os.path.basename(path))
 
         # If the current folder or one of its subfolders was deleted, go to the deleted
@@ -2162,7 +2176,7 @@ class Main(QMainWindow):
                         self.folder = parent
             except ValueError:
                 pass
-        self.reload()
+        self.reload(select=self.next_after_delete(order, deleted, images_only=files > 0) if deleted else paths[0])
         if failed:
             QMessageBox.warning(self, "Delete", "Could not move to the Trash:\n" + "\n".join(failed))
 

@@ -247,7 +247,7 @@ Settings are stored with Qt's `QSettings` mechanism (`BeneView` / `BeneView`); o
 - **Thumbnails:** images are read downscaled to twice the requested size, in small batches, in the background. Only the visible part and its surroundings are kept in memory; more distant images are reloaded when scrolled to.
 - **Editor:** the preview works on a copy of at most 1600×1600 pixels; saving uses the full-resolution image. JPEG files are saved at quality 95. Transparency (alpha channel) is preserved for PNG, WebP and TIFF.
 - **Paste:** if an item with the same name already exists in the target folder, a "… copy" suffix is added to the name. A folder cannot be copied into itself or one of its subfolders.
-- **Delete:** files are moved to the Trash. If Qt cannot do this (for example in a cloud-synced folder), Finder performs the deletion on macOS.
+- **Delete:** files are moved to the Trash. If Qt cannot do this (for example in a cloud-synced folder), Finder performs the deletion on macOS. The next image then becomes active, or the previous one if the last image was deleted.
 - **File watching:** the open folder and its images are watched; on a change, the list refreshes after a short delay.
 - **Single instance:** the running instance listens on a local socket (`beneview-open`) for paths sent by other launches; if the listening instance exits, another one takes over.
 

@@ -12,3 +12,23 @@ python3 -m venv .venv
 Result:
 build/macos/dist/BeneView.app
 dist/beneview_app.dmg
+
+Source package for the GitHub repository (output: dist/BeneView-GitHub.zip):
+mkdir -p dist && rm -f dist/BeneView-GitHub.zip && zip -rqX dist/BeneView-GitHub.zip .gitignore LICENSE README.md build.txt requirements.txt requirements-build.txt build_macos.sh BeneView.spec beneview.py beneview.icon docs packaging screenshots -x "*.DS_Store" "*__pycache__*"
+
+Unzip it and upload the contents. .gitignore and docs/.nojekyll are hidden files: press Cmd+Shift+. in Finder to show them.
+A new file or folder in the project root must also be added to the zip line.
+
+Package for the App Store (output: dist/BeneView-AppStore.zip):
+mkdir -p dist && rm -f dist/BeneView-AppStore.zip && zip -rqX dist/BeneView-AppStore.zip build.txt AppStore/build.txt AppStore/*.py AppStore/requirements.txt AppStore/requirements-build.txt AppStore/beneview.icon AppStore/build_appstore.sh AppStore/config.env AppStore/ProvisionProfile AppStore/packaging AppStore/APP_STORE_LISTING.md AppStore/screenshots/appstore -x "*.DS_Store" "*__pycache__*" "AppStore/packaging/make_appstore_screenshots.py"
+
+It has everything the App Store build and submission need: source, signing settings, profile, store texts, screenshots.
+Do not publish it (e.g. on GitHub): config.env and the profile are in it.
+The signing certificates are not in it, they must be in the Keychain of the Mac.
+
+Build from the unzipped folder (or from here):
+cd AppStore
+./build_appstore.sh
+
+Output: AppStore/dist/BeneView.pkg, upload it with the Transporter app.
+Raise BUILD_NUMBER in AppStore/config.env before every further upload of the same version.
