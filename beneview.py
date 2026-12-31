@@ -36,7 +36,7 @@ RAW_EXTS = {".dng", ".cr2", ".cr3", ".crw", ".nef", ".nrw", ".arw", ".srf", ".sr
 EXTS = {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff"} | RAW_EXTS
 # Application name, version and author (shown in the About window).
 APP_NAME = "BeneView"
-APP_VERSION = "1.9.1"
+APP_VERSION = "1.9.2"
 APP_AUTHOR = "Benedek Sebők"
 # Application-wide persistent settings (QSettings).
 S = QSettings(APP_NAME, APP_NAME)
@@ -180,6 +180,71 @@ def open_pil(path):
         with rawpy.imread(path) as r:
             return Image.fromarray(r.postprocess(use_camera_wb=True, output_bps=8))
     return ImageOps.exif_transpose(Image.open(path))
+
+
+# EXIF tags that describe how the file itself stores its pixels (mostly from TIFF): wrong in a new file.
+# So is the orientation (274), because open_pil() has already applied it.
+_LAYOUT_TAGS = (254, 255, 256, 257, 258, 259, 262, 266, 273, 274, 277, 278, 279, 284, 317, 320, 322, 323, 324, 325,
+                330, 338, 339, 347, 513, 514, 529, 530, 532, 34675)
+
+
+# The colour profile and EXIF data of an image file, for write_image(). Read before the file is overwritten.
+def read_metadata(path):
+    if is_raw(path):
+        return None, None
+    try:
+        with Image.open(path) as im:          # not from open_pil(): rotating a TIFF drops its EXIF data
+            icc = im.info.get("icc_profile")
+            if not icc or icc[16:20] != b"RGB ":      # the edited image is RGB: a CMYK or gray profile would be wrong
+                icc = None
+            try:
+                ex = im.getexif()
+                for tag in _LAYOUT_TAGS:
+                    ex.pop(tag, None)
+                return icc, ex.tobytes()
+            except Exception:                 # damaged EXIF must not cost the colour profile
+                return icc, None
+    except Exception:
+        return None, None
+
+
+# The EXIF data for an image of the given size; without the camera maker's private data if it is over the limit.
+def exif_for(data, size, limit=None):
+    if not data:
+        return None
+    try:
+        ex = Image.Exif()
+        ex.load(data)
+        shot = ex.get_ifd(0x8769)
+        for tag, value in ((0xA002, size[0]), (0xA003, size[1])):
+            if tag in shot:
+                shot[tag] = value
+        if not len(ex):
+            return None
+        out = ex.tobytes()
+        if limit and len(out) > limit:
+            shot.pop(0x927C, None)
+            out = ex.tobytes()
+        return out if not limit or len(out) <= limit else None
+    except Exception:
+        return None
+
+
+# Write an edited image (quality 95 for JPEG) with the colour profile and EXIF data of the original.
+def write_image(im, path, metadata=(None, None)):
+    ext = Path(path).suffix.lower()
+    jpeg = ext in (".jpg", ".jpeg")
+    if jpeg or ext == ".bmp":
+        im = im.convert("RGB")
+    icc, exif = metadata
+    exif = exif_for(exif, im.size, 65000 if jpeg else None)     # a JPEG holds at most 64 KB of EXIF
+    im.info.pop("icc_profile", None)          # some formats would take it from here, even a CMYK one
+    options = {"quality": 95} if jpeg else {}
+    if icc:
+        options["icc_profile"] = icc
+    if exif:
+        options["exif"] = exif
+    im.save(path, **options)
 
 
 # Read an image into a QImage with EXIF rotation, optionally downscaled to a maximum side length.
@@ -652,6 +717,7 @@ class Editor(QDialog):
         self.path = path
         self.setWindowTitle("Edit — " + os.path.basename(path))
         self.resize(1100, 720)
+        self.metadata = read_metadata(path)
         self.orig = open_pil(path).convert("RGBA")
         self.base, self.small = self.orig, None
         self.ops, self.undo = [], []       # operations on the original image; undo steps
@@ -776,13 +842,10 @@ class Editor(QDialog):
         self.ops = []
         self.new_base(self.orig)
 
-    # Save the edited image to the given path (quality 95 for JPEG).
+    # Save the edited image to the given path, keeping the original's colour profile and EXIF data.
     def save(self, path):
         try:
-            im = self.adjust(self.base)
-            if Path(path).suffix.lower() in (".jpg", ".jpeg", ".bmp"):
-                im = im.convert("RGB")
-            im.save(path, quality=95) if Path(path).suffix.lower() in (".jpg", ".jpeg") else im.save(path)
+            write_image(self.adjust(self.base), path, self.metadata)
         except Exception as ex:
             QMessageBox.critical(self, "Save Error", str(ex))
             return

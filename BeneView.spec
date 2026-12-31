@@ -63,8 +63,8 @@ app = BUNDLE(
     bundle_identifier="com.beneview.viewer",
     info_plist={
         "CFBundleDisplayName": "BeneView",
-        "CFBundleShortVersionString": "1.9.1",
-        "CFBundleVersion": "1.9.1",
+        "CFBundleShortVersionString": "1.9.2",
+        "CFBundleVersion": "1.9.2",
         "LSApplicationCategoryType": "public.app-category.graphics-design",
         "NSHighResolutionCapable": True,
         "LSMinimumSystemVersion": "14.4",
